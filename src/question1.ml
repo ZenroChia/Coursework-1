@@ -25,7 +25,7 @@ let rec append xs ys =
          | x :: xs -> x :: append xs ys
 ;;
 
-(* Helper function in which (len xs) returns the number of elements / length of the list xs)
+(* Helper function in which (len xs) returns the number of elements / length of the list xs *)
 let rec len xs =
       match xs with
          | [] -> 0
