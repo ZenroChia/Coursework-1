@@ -47,7 +47,35 @@ let validSuitIn x =
       match x with
         | "C" | "D" | "H" | "S" -> true 
         | _ -> false
-;; 
+;;
+ 
+(* Helper function that takes in a string representation of card rank and determines if the string is a valid card rank: 
+   Returns true if the entered string representation of card rank is a valid card rank (From "A" to "9"); returns false otherwise *) 
+let validRankIn x = 
+      match x with 
+        | "A" | "K" | "Q" | "J" | "T" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" -> true 
+        | _ -> false
+;;
+
+(* Helper function that takes in the string representation of card rank and translates it to its equivalent integer representation 
+   of the card type representation, e.g. "2" -> 2, "J" -> 11, "A" -> 14 *) 
+let rankTranslation x = 
+       (* Assigns a list of valid string rank values in a specific sequence from "2" to "A" to "ranks" *) 
+       let ranks = ["2"; "3"; "4"; "5"; "6"; "7"; "8"; "9"; "T"; "J"; "Q"; "K"; "A"]
+       (* Auxiliary function initialized with the input string representation of rank, "ranks" and integer 2, 
+          with 2 being the integer representation of the first element ("2") of "ranks" *) 
+       in let rec translate y ys n = 
+                match ys with 
+                  | [] -> failwith "Invalid rank input: please enter A for ace, K for king, Q for queen, J for jack, T for ten or a digit from the range 2–9 for the matching numerical value"
+                  (* Recursively finds the element in "ranks" list that matches with the input string representation of card rank 
+                     with each recursive call incrementing n by 1 to represent the integer representation of the current first element of
+                     the updated list, and then finally returns n *) 
+                  | z :: zs -> if y = z then 
+                                          n
+                                        else 
+                                          translate y zs (n + 1)
+          in translate x ranks 2
+;;
 
 (* parseSuit : string -> suit *)
 (* Function that takes in the string representation of a suit and converts it to its equivalent suit type representation *) 
@@ -63,9 +91,111 @@ let parseSuit x =
 ;;
 
 (* parseCard : string -> card *)
-let parseCard = failwith "Not implemented"
+(* Function that takes in the string representation of a card and converts it to its equivalent card type representation *) 
+let parseCard x = 
+        (* Use of String.sub function to extract the first and last part of the input string as string, and then assign them to variable 
+           "r" and "s" respectively, with "r" = string representation of card rank and "s" = string representation of card suit *) 
+        let r, s = (String.sub x 0 1), (String.sub x 1 1)
+        (* Use of validRankIn and validSuitIn functions to determine if "r" and "s" are valid rank and suit respectively *)
+        in match (validRankIn r), (validSuitIn s) with 
+             (* Usage of rankTranslation and String.get functions to convert "r" and "s" into their equivalent integer and suit type 
+                of the card type, i.e. converts the string representation of the card to its equivalent card type representation 
+                if both "r" and "s" are valid rank and suit *) 
+             | true, true -> (((rankTranslation r), (String.get s 0)): card)
+             (* Raise error accordingly when either "r" or "s" is not a valid rank or suit or when both "r" and "s" 
+                are not valid rank and suit *)  
+             | false, true -> failwith "Invalid rank input: please enter A for ace, K for king, Q for queen, J for jack, T for ten or a digit from the range 2–9 for the matching numerical value"
+             | true, false -> failwith "Invalid suit input: please enter C for Clubs, D for Diamonds, H for Hearts or S for Spades"
+             | false, false -> failwith "Invalid suit and rank input: please enter A for ace, K for king, Q for queen, J for jack, T for ten or a digit from the range 2–9 for the matching numerical value for a valid rank and C for Clubs, D for Diamonds, H for Hearts or S for Spades for a valid suit"
+;;
 
 (* c (4 marks) *)
 
+(* Helper function that takes in a suit type value and a card list, returns true if one of the card type elements of the card list
+   contains the suit type value that matches the input suit type value; returns false if all card type elements of the card list
+   do not contain the input suit type value *) 
+let rec suitInList (x: suit) (xs: card list) = 
+      match xs with
+        | [] -> false
+        | y :: ys -> let (_, b) = y 
+                     in if b = x then 
+                                   true
+                                 else
+                                   suitInList x ys
+;;
+
+(* Helper function that takes in a trump suit option x and the card list xs and returns the suit that that determines 
+   the winner among the card list *) 
+let winningSuit x xs = 
+      (* Assigns suit type value of the first/lead card element of the card list to "b" and ignores the rest of the card list 
+         since we only care about the suit of the first/lead card of the card list *) 
+      let (_, b) :: _ = xs
+      in match x with 
+           (* If trump suit entered is None, winning suit is "b" *) 
+           | None -> b
+           (* Use of validSuit function to determine if the input trump suit value is a valid suit: 
+              returns the invalid trump suit value if the input trump suit is invalid, error handling will be demonstrated
+              in the main function *) 
+           | Some y -> if (validSuit y) then
+                                          (* If the input trump suit is valid, use of suitInList function to determine if the input 
+                                             trump suit is present in one of the card elements of the input card list, returns the 
+                                             input trump suit value if present; returns "b" (lead suit) if not present *) 
+                                          if (suitInList y xs) then
+                                                                 y
+                                                               else
+                                                                 b
+                                         else
+                                           y
+;;
+
 (* winner : suit option -> card list -> int *)
-let winner = failwith "Not implemented"
+(* Function that takes in a trump suit Option x and a card list xs and returns the integer 0-based index of the winner from the card list *)
+let winner x xs = 
+      (* Returns -1 (integer error code, to signify an error since Library functions (failwith) cannot be used in this question) 
+         if the input card list is empty *) 
+      if xs = [] then 
+                   -1
+                 else 
+                   (* Auxiliary function initialized with wSuit = winning suit, wIndexRank = (0, 0) with the first tuple element being the current index of 
+                      the winning card player while the second element being the rank of the current winning card, currIndex = 0 (current index of 
+                      the first card element of the current remaining card list), and cardList = the input card list x *) 
+                   let rec winnerIndex wSuit wIndexRank currIndex cardList= 
+                        (* Use of validSuit function to determine if wSuit is a valid suit, returns -1 if the wSuit is an invalid suit *) 
+                        if (validSuit wSuit) then
+                                               match cardList with
+                                                 (* Returns the index of the current winning card player if the current card list is empty, i.e. all the 
+                                                    card elements of the input card list have been checked for winning the card game *) 
+                                                 | [] -> let (a, _) = wIndexRank
+                                                         in a
+                                                 (* Use of validCard function to determine if the first card element y of the current card list is a valid card
+                                                    returns -1 if y is an invalid card *)
+                                                 | y :: ys -> if (validCard y) then 
+                                                                                 (* Checks if the first card element y of the current card list is the 
+                                                                                    current winning card: If yes, recursively calls the auxiliary function with 
+                                                                                    updated parameters such that wIndexRank is updated with the index 
+                                                                                    and rank of the current winning card; If no, recursively calls the auxiliary 
+                                                                                    function with updated parameters such that wIndexRank remains the same value
+                                                                                    as the previous recursive call *)
+                                                                                 let (a, b) = y 
+                                                                                 in if b = wSuit then
+                                                                                                   let (_, c) = wIndexRank 
+                                                                                                   in if a > c then
+                                                                                                                 winnerIndex wSuit (currIndex, a) (currIndex + 1) ys
+                                                                                                               else
+                                                                                                                 winnerIndex wSuit wIndexRank (currIndex + 1) ys
+                                                                                                 else 
+                                                                                                   winnerIndex wSuit wIndexRank (currIndex + 1) ys
+                                                                               else 
+                                                                                 -1
+                                             else
+                                               -1
+                   in winnerIndex (winningSuit x xs) (0, 0) 0 xs
+;;
+
+(* Optional additional function, for your convenience of converting a card list of string representations of cards
+   into a card list of card type representation of cards (e.g. ["AS"; "KC"; "6H"] -> [(14, 'S'); (13, 'C'); (6, 'H')] *)
+let rec string2CardList xs = 
+      match xs with
+        | [] -> []
+        | y :: ys -> parseCard y :: string2CardList ys
+;;

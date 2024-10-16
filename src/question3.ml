@@ -14,7 +14,7 @@ type nondesc = rdesc list * rdesc list
 (* a (3 marks) *)
 
 (* validPict : pict -> bool *)
-let validPict = failwith "Not implemented"
+let validPict = failwith "Not implemented, yes"
 
 (* validNondesc : nondesc -> bool *)
 let validNondesc = failwith "Not implemented"
