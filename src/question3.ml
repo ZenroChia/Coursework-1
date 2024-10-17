@@ -1,13 +1,13 @@
 (** CW1, QUESTION 3 **)
 
 (* The type of (black-and-white) pictures *)
-type pict = bool list list 
+type pict = bool list list;; 
 
 (* The type of descriptions of rows *)
-type rdesc = int list
+type rdesc = int list;;
 
 (* The type of complete (2D) nonogram descriptions *)
-type nondesc = rdesc list * rdesc list
+type nondesc = rdesc list * rdesc list;;
 
 (* Remember to explain your solutions in comments below! *)
 
