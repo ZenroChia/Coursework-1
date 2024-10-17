@@ -151,17 +151,133 @@ let validNonDesc (nonoDesc: nondesc) =
 
 (* b (4 marks) *)
 
-(* Helper function that takes in *)
+(* Helper function that takes in two lists xs and ys and returns xs concatenated to the front of ys in a list *) 
 let rec concatenate xs ys = 
        match xs with
          | [] -> ys
          | z :: zs -> z :: concatenate zs ys
 ;;
 
+(* Helper function that takes in a list and returns a list of lists with each of these lists containing 1 element from the original list xs 
+   and that these lists remain the same order as the order of the original elements of list xs. For example: [1; 2; 3; 4; 5] -> [[1]; [2]; [3]; [4]; [5]] *)
+let rec splitter xs = 
+      (* Recursively encloses each element of list xs in a list and making sure these list-enclosed elements stay in their original order 
+         and then finally enclosing these list-enclosed elements in a list before returning the result *)  
+      match xs with
+        | [] -> []
+        | y :: ys -> [y] :: splitter ys 
+;;
+
+(* Helper function that takes an 'a list list xs and an 'a list ys of the same length, transforms ys into an 'a list list ys' using the splitter function, 
+   concatenates each of the elements of xs to the front of each of the elements of ys' at the same position and putting these resulting lists in a list, 
+   and then finally returning the resulting list of lists. E.g. merger [[1; 2]; [2; 3]; [3; 4]] [2; 3; 4] -> [[1; 2; 2]; [2; 3; 3]; [3; 4; 4]] *)  
+let merger xs ys = 
+       (* Transforms the list ys into an 'a list list by using the splitter function *) 
+       let ys' = (splitter ys)
+       (* Auxiliary function initialized with the 'a list lists ls = xs and rs = ys' *)
+       in let rec merge ls rs = 
+                 (* Recursively concatenates (using the concatenate function) each of the elements of xs to the front of each of the elements of ys' at the same position 
+                    and enclosing these concatenated lists in a list, before returning the result *)
+                 match ls, rs with
+                   | [], [] -> []
+                   | c :: cs, d :: ds -> (concatenate c d) :: (merge cs ds)
+          in merge xs ys'
+;;
+
+(* Helper function that takes in a pict type value ( which describes the solution of picture using rows, with each row of the picture represented by each individual bool list of the pict type value)
+   and returns a pict type value (which describes the same solution of picture using columns, with each column of the picture represented by each individual bool list of this resulting pict type value) *)
+let colPictDesc (xs: pict) = 
+      (* Assigns the head bool list element of the list of the input pict type value to x, and the rest of the body of the list of the input pict type value to xs *) 
+      let x :: xs = xs
+      (* Auxiliary function initialized with ys = xs (being the current remaining pict type list) and 
+         res = (splitter x) (in which the splitter function is being used here, and res being the current resulting pict type list value) *) 
+      in let rec mergeCol ys res = 
+                (* Recursively adds each of the bool elements of the first bool list of the current remaining pict type list ys to the back of each of the bool list elements 
+                   of the current resulting pict type value res at the same position (using the merger function) as the new current resulting pic type value res 
+                   and then returning the final resulting pict type value res (which depicts the solution of the same picture using columns) *)
+                match ys with
+                  | [] -> res
+                  | z :: zs -> (mergeCol zs (merger res z))
+         in mergeCol xs (splitter x) 
+;;
+
+(* Helper function that takes in a non-empty bool list (representing a row or a column) and 
+   returns an rdesc value which depicts the corresponding row/column description of the row/column (non-empty bool list) *) 
+let actualDesc rowCol = 
+       (* Auxiliary function initialized with xs = rowCol (being the current remaining bool list), acc = 0 (being the currently accumulated number of continuing true values of the same sequence)
+          and res = [] (being the current resulting rdesc value of the numbers of currently encountered sequences of continuing true values) *) 
+       let rec trueCountAcc xs acc res = 
+            (* Recursively counts the number of continuing sequences of true values and in the process recursively updating the xs with the remaining bool list, 
+               acc with the currently accumulated number of continuing true values of the same sequence and 
+               res with the current/latest resulting rdesc value of the numbers of currently encountered sequences of continuing true values and then returns 
+               the final resulting rdesc value of the numbers of the final encountered sequences of continuing true values *)
+            match xs with 
+              | [] -> res (* could ommit since will never happen (since the input value will always be non-empty list because of how the main function uses this function) *)
+              | x :: [] -> if x = true then
+                                         concatenate res [acc + 1]
+                                       else
+                                         res
+              | x :: y :: ys -> if x = false then
+                                               trueCountAcc (y :: ys) acc res
+                                             else
+                                               if y = true then
+                                                             trueCountAcc (y :: ys) (acc + 1) res
+                                                           else 
+                                                             trueCountAcc (y :: ys) 0 (concatenate res [acc + 1])
+       in trueCountAcc rowCol 0 []
+;;
+
+(* Helper function that takes in a type pict value (either a row-based picture value or a column based picture value) and an rdesc list (int list list) value of the same length and 
+   checks if each bool list element of the type pict value matches the corresponding rdesc value description at the same position in the rdesc list, returns a true if yes; false otherwise *)
+let rec matchRowColDesc rowColPic desc = 
+       (* Recursively converts the bool list values of the input type pict value into their corresponding rdesc (description) value (using actualDesc function) and 
+          checks if these corresponding rdesc values match with the rdesc values at the same position of the input rdesc list (int list list) value, 
+          returns true if all of them match; returns false if one of them does not match *)
+       match rowColPic, desc with
+         | [], [] -> true
+         | x :: xs, y :: ys -> if (actualDesc x) = y then
+                                                       matchRowColDesc xs ys
+                                                     else
+                                                       false
+;;
+
 (* checkPict : nondesc -> pict -> bool *)
-let checkPict = failwith "Not implemented"
+(* Function that takes in a picture and a nonogram description, and checks whether the picture matches the description, returns true if yes; returns false otherwise *)                           
+let checkPict nonoDesc pic = 
+       (* Use of validNonDesc and validPict functions to check if the input nondesc type value and pict type value are valid values or not, 
+          returns false (as an error code since the use of library functions is not alowed in this question) if the input nondesc type value and/or the pict type value are/is invalid *)
+       if (validNonDesc nonoDesc) && (validPict pic) then
+                                                       let (a, b), c :: _, row2 = nonoDesc, pic, (len pic)
+                                                       in let row1, col1, col2 = (len a), (len b), (len c) 
+                                                          (* Ensures that the dimension of the picture described by the the input nondesc value is 
+                                                             the same as the dimension desccribed by the input pict value, if not (if either the number of rows 
+                                                             described by the nondesc value and the pict value is not the same or the numer of columns described by 
+                                                             the nondesc value and the pict value is not the same or both), then return false (as an error code) *)
+                                                          in if (row1 = row2) && (col1 = col2) then
+                                                                                                 (* Use of colpictDesc function to convert the input row-based pict type value into the equivalent column-based pict type value *)
+                                                                                                 let colPic = colPictDesc pic
+                                                                                                 (* Use of matchRowColDesc function to check if the input row-based pict type value and the column-based pict type value match respectively with 
+                                                                                                    the list of row descriptions and the list of column descriptions depicted by the first and second rdesc list (int list list) component of the input nondesc value (tuple), 
+                                                                                                    returns true if and only if both of them match with their corresponding descriptions; returns false otherwise *)
+                                                                                                 in (matchRowColDesc pic a) && (matchRowColDesc colPic b)
+                                                                                               else
+                                                                                                 false
+                                                     else 
+                                                       false
+;;
 
 (* c (5 marks) *)
+
+(*
+We do not need to purposely define the number of cells in a row in a two-dimensional case becasue in a two-dimensional case, 
+the nondesc type (for two-dimensional nonogram description) and its valid values (tuples with the first element being a list 
+that contains lists of row descriptions and the second element being a list that contains lists of column descriptions) will
+implicitly describe the dimensions of the 2D nonogram. To break it down, the number of row description lists inside the list 
+of the first element of the tuple value of type nondesc describes the number of rows that the nonogram has; while the number of 
+column description lists inside the list of the second element of the same tuple value of type nondesc describes the number of
+columns that the nonogram has. Combining these two aspects together gets us the exact dimension of the nonogram. Hence, 
+there is no need to define the number of cells in a row for a two-dimensional nonogram. 
+*)
 
 (* nonSols1d : rdesc -> int -> bool list list *)
 let nonSols1d = failwith "Not implemented"
