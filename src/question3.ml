@@ -143,6 +143,7 @@ let validNonDesc (nonoDesc: nondesc) =
                                                                                              is smaller than the greatest minimum slots required by the list of row descriptions depicted by the second rDesc list component of the tuple (checked by
                                                                                              using the greatestMinSlots function), 
                                                                                              then the input nondesc value is invalid -> false; otherwise the input nondesc value is valid -> true
+                                                                  *)
                                                                   (greatestMinSlots a <= len b) && (greatestMinSlots b <= len a)
                                                                 else
                                                                   false
