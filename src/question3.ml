@@ -279,5 +279,105 @@ columns that the nonogram has. Combining these two aspects together gets us the 
 there is no need to define the number of cells in a row for a two-dimensional nonogram. 
 *)
 
+(* Helper function that takes in an integer value n and returns a bool list of true value(s) of length n *)  
+let rec fillTrue n = 
+       (* Recursively adds true values into the list until the list has n true value(s), then return that resulting bool list of true value(s) *)
+       match n with
+         | 0 -> []
+         | _ -> true :: fillTrue (n - 1)
+;;
+
+(* Helper function that takes in an integer value n and returns a bool list of false value(s) of length n *)
+let rec fillFalse n = 
+       (* Recursively adds false values into the list until the list has n false value(s), then return that resulting bool list of false value(s) *)
+       match n with 
+         | 0 -> []
+         | _ -> false :: fillFalse (n - 1)
+;;
+
+(* Helper function that takes in an rdesc value (row description) and returns a bool list of minimum length that follows the specified row description
+   E.g. fillup [1; 3]-> [true; false; true; true; true] *)
+let rec fillUp xs = 
+       (* Recursively constructs the bool list of minimum length that follows the spcified row description (input rdesc value) (using the concatenate and fillTrue functions), 
+          and returns the final resulting bool list *)  
+       match xs with
+         | [] -> []
+         | y :: [] -> fillTrue y
+         | y :: ys -> concatenate (concatenate (fillTrue y) [false]) (fillUp ys)
+;;
+
+(* Helper function that takes in a one-arg-function f and a list xs and returns a list with each element in it being the result of function f applied to each element of original list xs *)
+let rec map f xs = 
+       (* Recursively applies the fuction f to each element of xs until the resulting list contains the results of the function f applied to every element of xs, then returns the resulting list *)
+       match xs with
+         | [] -> [] 
+         | y :: ys -> (f y) :: map f ys
+;;
+
+(* Helper function that takes in an integer n (specified number of consecutive true value(s)) and 
+   an integer variation (the number of 0-based variation(s) required for the specified number n of consecutive true value(s)) 
+   and returns a bool list list containing all the (specified "variation") variation(s) of the specified number n of consecutive true value(s). 
+   E.g. prefix 3 2 -> [[false; false; true; true; true; false]; [false; true; true; true; false]; [true; true; true; false]] *)
+let rec prefix n variation =
+       (* Recursively constucts the lists of all "specified variation" variation(s) of the specified number n of consecutive true values (using fillTrue, concatenate and fillFalse functions), 
+          putting theses lists in a list, and finally returning the resulting bool list list *) 
+       match variation with
+         | 0 -> concatenate (fillTrue n) [false] :: []
+         | v -> concatenate (fillFalse v) (concatenate (fillTrue n) [false]) :: prefix n (variation - 1)
+;;
+
 (* nonSols1d : rdesc -> int -> bool list list *)
-let nonSols1d = failwith "Not implemented"
+(* Function that takes in a description for a single row and the number of cells in the row, and produces a list of all the possible solutions, 
+   each of which is encoded as a list (bool list list) *)
+let rec nonSols1d (desc: rdesc) noCells = 
+      (* Ensures that: 
+         1. The input noCells value (which describes how many cells in a row) is greater than or equal to 0 and 
+         2. The input rdesc value desc is a valid rdesc value (by using the validRDesc function), 
+         returns [[false]] (as an error code since library functions cannot be used here) if at least one of the conditions is not met 
+      *) 
+      if noCells < 0 || not (validRDesc desc) then 
+                                                [[false]]
+                                              else       
+                                                (* Use of minSlots function to calculate the minimum slots required by the rdesc type value (row description) *)           
+                                                match (minSlots desc) with
+                                                  (* When the minimum slots required by the row description is 0, then create a bool list of false values of length noCells (specified number of cells in the row) 
+                                                     using the fillFalse function, enclosing the created bool list in a list before returning the resulting bool list list *)  
+                                                  | 0 -> [fillFalse noCells]
+                                                  (* If the minimum slots required by the row description is equal to the the specified number of cells in the row (noCells), then create a bool list of minimum 
+                                                     length (of the same length as the specified number of cells in the row) that follows the row description using the fillUp function, enclosing the created
+                                                     bool list in a list before returning the resulting bool list list *) 
+                                                  | x when (x = noCells) -> [fillUp desc]
+                                                  (* If the minimum slots required by the current row description is less than the current specified number of cells in the row (noCells) but greater than 0, 
+                                                     recursively constructs all possible bool lists of length (current noCells) that follow the current specified row description: 
+                                                      - First, we calculate the number of prefix true value sequence (first element of the current rdesc value) variations by subtracting 
+                                                        the minimum slots (calculated using minSlots function) required by the current rdesc value (row description) from the current total number of cells in the row (noCells).
+                                                  *)
+                                                  | x when (x < noCells && x > 0) -> let variationCount = noCells - (minSlots desc)
+                                                                                     in let a :: b = desc 
+                                                                                        (* Generates a list of all current prefix variations using the prefix function *)
+                                                                                        in let prefixes = if b = [] then 
+                                                                                                                      (* If the current row description (rdesc value) has only 1 element, since using the prefix function will always generate variations that end with a false value at the back of each of the variation, 
+                                                                                                                         and since if there is only 1 element in the current row description, it means that 1 of the prefix variations has no false value at the back of it (e.g. [[false; false; true]], as this variation 
+                                                                                                                         essentially fills up all the current cells in the row), concatenates using the concatenate function this specific variation (that has no false value at the back of it) with 
+                                                                                                                         the rest of the prefix variation(s) generated using the prefix function 
+                                                                                                                      *) 
+                                                                                                                      concatenate [(concatenate (fillFalse variationCount) (fillTrue a))] (prefix a (variationCount - 1))  
+                                                                                                                    else
+                                                                                                                      prefix a variationCount
+                                                                                           (* Auxiliary function with ls being the current list of remaining prefix variations *) 
+                                                                                           in let rec iterator ls = 
+                                                                                                     (* Recursively finds the sub-solutions for each prefix variation in the prefix variations list, 
+                                                                                                        concatenates the corresponding sub-solution(s) of each prefix variation to the back of each prefix variation themselves using the map and concatenate function, 
+                                                                                                        and then concatenates all these solutions together in a list using the concatenate function, 
+                                                                                                        and then finally returns the this resulting bool list list containing all possible solutions given the row description (rdesc value) and the number of cells in the row (noCells) 
+                                                                                                        The len function is also used here to calculate the length of the current prefix variation in order to calculate the current number of remaining free cells of the row by subtracting the length of 
+                                                                                                        the the current prefix variation from the current number of cells in the row *)
+                                                                                                     match ls with
+                                                                                                       | [] -> []
+                                                                                                       | c :: cs -> concatenate (map (fun x -> concatenate c x) (nonSols1d b (noCells - (len c)))) (iterator cs)
+                                                                                              in iterator prefixes 
+                                                  
+                                                  (* If the minimum slots required by the input rdesc type value (row description) is greater than the input noCells (number of cells in the row), 
+                                                     then returns [[false]] as an error code *) 
+                                                  | x when (x > noCells) -> [[false]]
+;;
