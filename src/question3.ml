@@ -246,7 +246,7 @@ let rec matchRowColDesc rowColPic desc =
 let checkPict nonoDesc pic = 
        (* Use of validNonDesc and validPict functions to check if the input nondesc type value and pict type value are valid values or not, 
           returns false (as an error code since the use of library functions is not alowed in this question) if the input nondesc type value and/or the pict type value are/is invalid *)
-       if (validNonDesc nonoDesc) && (validPict pic) then
+       if (validNondesc nonoDesc) && (validPict pic) then
                                                        let (a, b), c :: _, row2 = nonoDesc, pic, (len pic)
                                                        in let row1, col1, col2 = (len a), (len b), (len c) 
                                                           (* Ensures that the dimension of the picture described by the the input nondesc value is 
