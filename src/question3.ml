@@ -124,7 +124,7 @@ let validPict (pic: pict) =
       The number of column(s) of the nonogram (implicitly mentioned by the number of elements of the second rDesc list component of the tuple of the nondesc value)
       has to be greater than or equal to the greatest minimum slots required by the list of row descriptions depicted by the first rDesc list component of the tuple. 
 *) 
-let validNonDesc (nonoDesc: nondesc) = 
+let validNondesc (nonoDesc: nondesc) = 
        (* Assigning the first and second rDesc list components of the tuple of the input nondesc value to a and b respectively *) 
        let (a, b) = nonoDesc
        in match a, b with
