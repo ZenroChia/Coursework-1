@@ -1,72 +1,261 @@
-# Coursework 1
+# Functional Programming in OCaml — List Shifting, Card Game Logic & Nonogram Solver
 
-This is the repository with the stubs of the implementation for
-Coursework 1 in F28PL. In order to submit the coursework, you will
-need to *fork* this repository, creating your own, private version on
-GitLab, clone your fork onto your local machine, create your solution
-within your repository and push the solutions to your own fork of the
-project.
+A collection of three functional programming problems implemented entirely in **OCaml**, showcasing idiomatic use of **algebraic data types**, **recursive pattern matching**, **higher-order functions**, and **combinatorial search**. Built with **Dune** and tested via **QCheck**.
 
-## Getting started
+---
 
-The first steps to get you to the point of being able to create your
-own solution are as follows:
+## Overview
 
-1. Fork the project. To do this, find the "Fork" button in the
-   top-right of the project's web-page, click it, and follow the
-   instructions. Remember to set your fork as private (the markers
-   should be added to your project automatically, so you do not need
-   to worry about their access).
+This repository contains three self-contained OCaml modules, each tackling a distinct problem domain:
 
-2. Clone your fork to create an image of the repository on your local
-   machine, attached to your fork. To do this, you will need a working
-   `git` installation. (Note: if you're developing the coursework
-   under WSL, your working `git` installation should also be on
-   WSL. You should be able to get `git` working on your Linux
-   subsystem using something like `sudo apt-get install git`.)
+| Module | Problem | Key Concepts |
+|---|---|---|
+| `question1.ml` | Cyclic list shifting & shift detection | Recursive list manipulation, modular arithmetic |
+| `question2.ml` | Card game winner determination | Algebraic type design, string parsing, option types |
+| `question3.ml` | Nonogram puzzle validator & 1D solver | Combinatorial enumeration, 2D grid transposition, recursive search |
 
-3. Develop your coursework. At this point, you can start developing
-   your coursework. To avoid data loss, it is wise to periodically
-   *commit* your changes to your local repository, and *push* them to
-   your fork. (This will also allow you to work across multiple
-   machines if, for instance, you have both a laptop and desktop
-   computers.)
+---
 
-4. Remember to push your the solution of the coursework problems to
-   your fork of the project *before the deadline*!
+## Project Structure
 
-## Developing your project
+```
+Coursework-1/
+├── src/
+│   ├── question1.ml      # List shift functions
+│   ├── question1.mli     # Interface: shiftL, shiftR, isShiftedL
+│   ├── question2.ml      # Card game logic
+│   ├── question2.mli     # Interface: suit, card, parseSuit, parseCard, winner
+│   ├── question3.ml      # Nonogram validator and 1D solver
+│   ├── question3.mli     # Interface: pict, rdesc, nondesc, validPict, validNondesc, checkPict, nonSols1d
+│   └── dune
+├── test/
+│   ├── testCw1.ml        # QCheck test harness for all three modules
+│   └── dune
+├── dune-project
+├── cw1.opam
+└── .gitlab-ci.yml
+```
 
-Once you clone the repository, you may notice that there are quite a
-few files. Some of them are provided to make the development and
-testing process more streamlined, and you shouldn't need to worry
-about them too much. The most important part, the solution files, live
-in the `src` subdirectory of the project, and that is where you should
-keep them. The source files are called `question1.ml`, `question2.ml`
-and `question3.ml` respectively, and provide templates for the
-solution of each question. The files are self-contained, so you should
-be able to work on the solutions using an editor and an evaluator, as
-usual. Make sure to provide both the implementation and explanations
-that detail how your code should work, and why you designed it the way
-you did, as well as answers to questions that do not require coding.
+---
 
-The `.mli` files present in the `src` subdirectory are there to ensure
-that the types of your definitions match the specification when you
-compile the project. You should not modify these under any
-circumstances.
+## Module 1 — Cyclic List Shifting (`question1.ml`)
 
-The project is equipped with automated compilation and testing
-features. You don't need to worry about these too much; if you want to
-use them, running `dune build` in the top-level directory of the
-project will compile the project, and `dune runtest` will run your
-tests. Note that tests are not provided for this coursework; however,
-if you would like to add tests, you can do so by defining `QCheck`
-tests in the `test/testCw1.ml` file, and adding those to the list of
-tests for the appropriate question. In case of difficulties, ask one
-of us for help! Running `dune build` on the freshly forked version of
-the project, you might see a bunch of warnings: these would signal
-that parameters of the functions that you are to define are not used
---- and thus should start to go away as you implement your
-solutions. Pushing the project to your fork will automatically compile
-it and run the tests, but of course you can also do this locally on
-your machine.
+### What it does
+
+Implements **cyclic left and right rotation** of a generic `'a list` by `n` positions, along with a function that **detects whether one list is a left-shifted version of another** and returns the shift amount.
+
+### Functions
+
+#### `shiftL : int -> 'a list -> 'a list`
+
+Left-shifts list `xs` by `n` positions cyclically.
+
+**Design:** The actual shift amount is normalised to `n mod length` before applying, so any `n ≥ length` is handled correctly without redundant computation. The shift is performed by splitting the list into two parts using `drop` and `take`, then appending the tail to the front:
+
+```
+shiftL 2 [1; 2; 3; 4; 5]
+→ drop 2 [1;2;3;4;5] = [3;4;5]
+  take 2 [1;2;3;4;5] = [1;2]
+→ append [3;4;5] [1;2] = [3;4;5;1;2]
+```
+
+#### `shiftR : int -> 'a list -> 'a list`
+
+Right-shifts list `xs` by `n` positions cyclically. Mirrors `shiftL` by splitting at `length - shiftSpaceAct` instead:
+
+```
+shiftR 2 [1; 2; 3; 4; 5]  →  [4; 5; 1; 2; 3]
+```
+
+#### `isShiftedL : 'a list -> 'a list -> bool * int`
+
+Checks whether `ys` is equal to `xs` left-shifted by some amount `n`. Returns `(true, n)` if so, or `(false, -1)` if no left-shift of `xs` produces `ys`.
+
+**Algorithm:** An inner recursive function `shiftLNum` iteratively applies `shiftL 1` and compares with `ys`, up to `length` times. Early exit on length mismatch.
+
+**Recursive complexity:** Both `shiftL` and `shiftR` perform O(n + |xs|) recursive calls across their helpers (`len`, `take`, `drop`, `append`). `isShiftedL` adds an outer loop of up to `|xs|` iterations, yielding O(|xs|²) in the worst case.
+
+### Helper functions (all hand-rolled, no stdlib)
+
+| Helper | Signature | Purpose |
+|---|---|---|
+| `take` | `int -> 'a list -> 'a list` | First `n` elements |
+| `drop` | `int -> 'a list -> 'a list` | All but first `n` elements |
+| `append` | `'a list -> 'a list -> 'a list` | List concatenation |
+| `len` | `'a list -> int` | List length |
+
+---
+
+## Module 2 — Card Game Winner (`question2.ml`)
+
+### What it does
+
+Models a standard 52-card deck in OCaml's type system and determines the **winner of a trick** in a card game given an optional trump suit and a list of played cards.
+
+### Type Design
+
+```ocaml
+type suit = char        (* 'S' | 'H' | 'D' | 'C' *)
+type card = int * suit  (* rank 2–14 × suit *)
+```
+
+**Rationale for `suit = char`:** The four suits have distinct initials, making `char` a natural, lightweight representation. Pattern matching on `'S' | 'H' | 'D' | 'C'` is direct and exhaustive. `String.get` enables trivial parsing from string input.
+
+**Rationale for `card = int * suit`:** A tuple cleanly separates rank and suit. Ranks are encoded as integers 2–14 (Jack = 11, Queen = 12, King = 13, Ace = 14), making rank comparisons arithmetic rather than requiring a separate comparison function.
+
+### Functions
+
+| Function | Signature | Description |
+|---|---|---|
+| `validSuit` | `suit -> bool` | Returns `true` iff suit is one of `'S'`, `'H'`, `'D'`, `'C'` |
+| `validCard` | `card -> bool` | Returns `true` iff rank ∈ [2, 14] and suit is valid |
+| `parseSuit` | `string -> suit` | Converts `"H"` → `'H'` etc. using `String.get` |
+| `parseCard` | `string -> card` | Parses a card string (e.g. `"10H"`, `"AH"`) into a `card` tuple |
+| `winner` | `suit option -> card list -> int` | Returns the **1-based index** of the winning card given an optional trump suit |
+
+**`winner` logic:**
+- The **lead suit** is taken from the first card played.
+- If a trump suit is active (`Some s`), the highest trump card wins; if no trump cards were played, the highest card of the lead suit wins.
+- If no trump is active (`None`), the highest card of the lead suit wins.
+- Rank comparison uses the integer encoding directly.
+
+---
+
+## Module 3 — Nonogram Validator & 1D Solver (`question3.ml`)
+
+### What it does
+
+Implements a **nonogram puzzle** engine in three parts:
+- **Part a:** Validate a picture (`pict`) and a nonogram description (`nondesc`)
+- **Part b:** Check whether a given picture is a correct solution to a given description
+- **Part c:** Enumerate **all valid 1D row solutions** for a given row description and cell count
+
+### Types
+
+```ocaml
+type pict    = bool list list        (* grid: rows of cells, true = filled *)
+type rdesc   = int list              (* row/col description: run lengths *)
+type nondesc = rdesc list * rdesc list  (* (row descriptions, column descriptions) *)
+```
+
+### Part a — Validation
+
+#### `validPict : pict -> bool`
+
+A picture is valid if:
+1. It is non-empty
+2. No row is empty
+3. All rows have equal length (rectangular grid)
+
+#### `validNondesc : nondesc -> bool`
+
+A nonogram description is valid if:
+1. Neither the row nor column description list is empty
+2. All individual `rdesc` values contain only positive integers
+3. The grid dimensions are mutually consistent: the number of rows must accommodate the most demanding column description, and vice versa — checked via `greatestMinSlots`
+
+**`minSlots`** computes the minimum cells needed by a single `rdesc`: the sum of all run lengths plus the mandatory gaps between them: `Σ runᵢ + (number_of_runs − 1)`.
+
+### Part b — Picture Checking
+
+#### `checkPict : nondesc -> pict -> bool`
+
+Verifies that a picture is a correct solution to a nonogram description:
+
+1. Validates both inputs
+2. Checks that dimensions match
+3. **Transposes** the row-based `pict` into a column-based `pict` using `colPictDesc`
+4. Uses `actualDesc` to derive the `rdesc` of each row/column from the boolean encoding
+5. Compares derived descriptions against the specification with `matchRowColDesc`
+
+**`colPictDesc`** performs matrix transposition without the stdlib, using a `splitter` + `merger` approach:
+- `splitter xs` wraps each element of a list into a singleton list: `[a; b; c] → [[a]; [b]; [c]]`
+- `merger xs ys` zips two lists of lists, concatenating elements pairwise
+- `colPictDesc` seeds with the first row split into singletons, then iteratively merges each subsequent row into the growing column lists
+
+**`actualDesc`** scans a `bool list` and produces its run-length encoding as an `rdesc`, using an accumulator `acc` that counts consecutive `true` values and appends to `res` on each `false` transition.
+
+### Part c — 1D Nonogram Solver
+
+#### `nonSols1d : rdesc -> int -> bool list list`
+
+Generates **all valid boolean row assignments** of length `noCells` that satisfy the given `rdesc`.
+
+**Algorithm — recursive decomposition:**
+
+1. **Base cases:**
+   - `desc = []` (empty description) → one solution: all `false`
+   - `minSlots desc = noCells` → exactly one solution: the minimum-length fill via `fillUp`
+   - `minSlots desc > noCells` → no solution (error: `[[false]]`)
+
+2. **Recursive case** (`minSlots desc < noCells`):
+   - `variationCount = noCells − minSlots desc` (the number of free cells to distribute as leading padding)
+   - For the first run length `a` in `desc`, generate all **prefix variations** — every possible placement of `a` consecutive `true` values followed by a mandatory `false` separator, with varying amounts of leading `false` padding — using the `prefix` helper
+   - Special case: if `desc` has only one run, also include the variation with no trailing `false` (filling to the right edge)
+   - For each prefix, recursively solve the **remainder** of the description (`b = tail of desc`) over the remaining cells (`noCells − length of prefix`)
+   - Attach each sub-solution to the back of its prefix using `map` + `concatenate`
+   - Collect all results with `iterator`
+
+**Example:**
+```
+nonSols1d [2] 4
+→ [ [true; true; false; false];
+    [false; true; true; false];
+    [false; false; true; true] ]
+```
+
+---
+
+## How to Build & Run
+
+### Prerequisites
+
+- OCaml ≥ 4.14
+- [Dune](https://dune.build/) ≥ 3.6
+- [QCheck](https://github.com/c-cube/qcheck) (installed via opam)
+
+### Install dependencies
+
+```bash
+opam install dune qcheck
+```
+
+### Build
+
+```bash
+dune build
+```
+
+### Run tests
+
+```bash
+dune runtest
+```
+
+### Interactive exploration (utop)
+
+```bash
+dune utop
+# Then:
+open Cw1.Question1;;
+shiftL 2 [1;2;3;4;5];;
+isShiftedL [1;2;3;4;5] [3;4;5;1;2];;
+
+open Cw1.Question3;;
+nonSols1d [2] 4;;
+```
+
+---
+
+## Key Design Principles
+
+Throughout all three modules, **no standard library functions** are used for list operations — every helper (`take`, `drop`, `append`, `len`, `concatenate`, `map`, `splitter`, `merger`) is implemented from scratch using structural recursion and pattern matching. This demonstrates a thorough understanding of OCaml's core functional paradigm.
+
+---
+
+## Technologies
+
+- **OCaml** — purely functional implementation
+- **Dune 3.6** — build system
+- **QCheck** — property-based testing framework
+- **GitLab CI** — automated build and test pipeline (`.gitlab-ci.yml`)
